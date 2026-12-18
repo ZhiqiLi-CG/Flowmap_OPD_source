@@ -1,0 +1,25 @@
+# Python 3.10. The GenEval scorer needs MMDetection 2.x with mmcv-full 1.x, which pin PyTorch 2.1:
+#   pip install torch==2.1.2 torchvision==0.16.2 --index-url https://download.pytorch.org/whl/cu121
+# then this file, then mmcv-full 1.7.1 and mmdet 2.28.2 (see the README).
+diffusers==0.33.1
+transformers==4.40.0
+accelerate==1.4.0
+peft==0.10.0
+tokenizers==0.19.1
+huggingface-hub==0.29.1
+safetensors
+sentencepiece
+protobuf
+einops==0.8.1
+numpy==1.26.4
+pillow
+ml_collections==1.1.0
+absl-py
+tqdm
+wandb
+open_clip_torch==2.31.0
+clip_benchmark==1.6.1
+# OCR reward and evaluation
+paddlepaddle-gpu==2.6.2
+paddleocr==2.9.1
+python-Levenshtein
