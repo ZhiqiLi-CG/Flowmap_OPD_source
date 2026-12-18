@@ -12,16 +12,17 @@ native few-step sampler, and at the visited states the teacher supervises the fl
 or the instantaneous velocity, which a separately weighted consistency penalty links to the map. The form we use is
 decoupled velocity supervision with a small consistency weight: *sample with the flow map, learn the velocity*.
 
-This repository contains the training code of the text-to-image experiments of the paper. The ImageNet code will be
-added to this repository.
+This repository contains the training code of the main experiments of the paper.
 
 | Directory | Experiment | Student | Teachers |
 | --- | --- | --- | --- |
 | [`flux/`](flux) | three specialists → one student | FLUX.1-lite MeanFlow, 5 NFE | OCR, PickScore and GenEval specialists (FlowMap-GRPO) |
 | [`sd35/`](sd35) | three specialists → one student | AnyFlow SD3.5-Medium, 5 NFE | OCR, PickScore and GenEval specialists (FlowMap-GRPO) |
+| [`imagenet/`](imagenet) | comparison of supervision choices, XL/2 → B/2 | MeanFlow B/2, ImageNet 256 | MeanFlow XL/2 adapted to three rewards (FlowMap-GRPO) |
 
 `flux/` and `sd35/` are self-contained: each holds its trainer, its config and the library code it runs with.
 `dataset/` holds the prompt sets they share (`ocr`, `pickscore`, `geneval`; both directories link to it).
+`imagenet/` has its own [README](imagenet/README.md).
 
 ## Supervision choices in the code
 

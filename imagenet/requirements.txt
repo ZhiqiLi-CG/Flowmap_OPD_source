@@ -1,0 +1,13 @@
+torch==2.8.0
+torchvision==0.23.0
+timm==1.0.30
+peft==0.10.0
+diffusers==0.33.1
+transformers==4.40.0
+pytorch-fid==0.3.0
+numpy==1.26.4
+scipy==1.15.2
+pillow==10.4.0
+pyarrow==25.0.1
+gdown==6.4.0
+wandb==0.18.7
