@@ -1,5 +1,5 @@
 """
-Wm-step (two-time) wrapper for the SD3.5 transformer.
+Flow-map (two-time) wrapper for the SD3.5 transformer.
 
 This module turns a vanilla SD3.5 ``SD3Transformer2DModel`` (whose
 ``time_text_embed`` only conditions on a single timestep ``t``) into a
@@ -289,7 +289,7 @@ def predict_noise_sd35_flowmap(
     pair just like the base SD3.5 helper.
 
     Args:
-        model: Wm-step-wrapped SD3 transformer (DDP/FSDP-wrapped OK).
+        model: Flow-map-wrapped SD3 transformer (DDP/FSDP-wrapped OK).
         noisy_latents: ``[B, C, H, W]``.
         text_embeddings: Conditional text embeddings.
         timesteps: ``[B]`` raw model timesteps in [0, num_train_timesteps].

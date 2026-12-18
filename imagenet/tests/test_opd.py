@@ -133,7 +133,7 @@ def test_noisy_kernel_matches_flowmap_grpo_post_flow_sde():
 
 
 def test_noisy_loss_scaled_limit_is_map_l2():
-    """nu^2 * KL -> 1/2 ||F_S - F_T||^2 as lam -> 0 (paper Sec. 4.4), raw KL grows."""
+    """nu^2 * KL -> 1/2 ||F_S - F_T||^2 as lam -> 0, raw KL grows."""
     teacher, bad = AffineMeanFlow(), PerturbedMeanFlow(0.1)
     x, s, t, y = _batch()
     s = s.clamp(min=0.05)  # keep every query in the noisy branch
@@ -242,7 +242,7 @@ def test_exact_rule_gradient_matches_double_vjp_reference():
 
 
 def test_destination_exact_rule_flows_into_teacher_input():
-    """grad_rule='exact' for Route II differentiates v_T(y_theta, s) through y_theta; the teacher's own parameters
+    """grad_rule='exact' for the dest route differentiates v_T(y_theta, s) through y_theta; the teacher's own parameters
     receive no gradient in any rule."""
     net, teacher = TinyNet(0).double(), TinyNet(1).double()
     teacher.requires_grad_(False)
@@ -263,7 +263,7 @@ def test_destination_exact_rule_flows_into_teacher_input():
 
 def test_cm_source_vanishes_for_exact_endpoint_map_and_matches_transport_residual():
     """C = d_t G + J_x G v_T is zero for the exact endpoint map G = x exp(-a t); for a wrong map it equals the
-    explicit transport residual computed by JVP of G itself (paper eq. cmsourceresidual)."""
+    explicit transport residual computed by JVP of G itself."""
     teacher, bad = AffineMeanFlow(), PerturbedMeanFlow(0.1)
     x, s, t, y = _batch()
     loss, info = cm_source_loss(teacher, teacher, x, t, y)
@@ -321,7 +321,7 @@ def test_cm_rollout_and_mask():
 
 
 def test_vc_loss_is_diagonal_plus_own_source_consistency():
-    """Route vc (paper eq. vc): lambda_c = 0 reproduces the diagonal control; the consistency term vanishes for a
+    """Route vc: lambda_c = 0 reproduces the diagonal control; the consistency term vanishes for a
     self-consistent (exact) student even against a different teacher; a perturbed student pays for both terms, and
     the consistency term equals its stopped source residual with the student's own diagonal as target."""
     teacher, student = AffineMeanFlow(A), AffineMeanFlow(0.5)

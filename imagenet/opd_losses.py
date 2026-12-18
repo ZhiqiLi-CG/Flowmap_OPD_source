@@ -1,13 +1,12 @@
 """
-The optimisation kernels of FlowMap-OPD (paper Sec. 4 and Sec. 6) as per-sample losses on detached source queries
-(x, t) with intervals s < t, plus the mechanism diagnostics of Sec. 7.
+The supervision losses of FlowMap-OPD as per-sample losses on detached source queries
+(x, t) with intervals s < t, plus the per-state measurements logged during evaluation.
 
-All squared norms are MEANS over the latent dimension (paper Sec. 6: "optimizer losses may divide all squared norms by
-latent dimension"; analytic KL values use sums). Weights:
-  * source / destination / deterministic map: the map-unit weight w = h^2 / 2 (Sec. 6 'Sampling and weighting'), so
+All squared norms are MEANS over the latent dimension (analytic KL values use sums). Weights:
+  * source / destination / deterministic map: the map-unit weight w = h^2 / 2, so
     all three deterministic routes measure a squared displacement; `weight_mode="unit"` is the unweighted ablation;
-  * noisy map: the Gaussian-KL weight 1 / (2 nu_s^2) of eq. (kl) (`raw_kl`), its unit-mean normalisation, or the
-    unweighted mean error (Sec. 7 'Ablations that determine the claim');
+  * noisy map: the Gaussian-KL weight 1 / (2 nu_s^2) (`raw_kl`), its unit-mean normalisation, or the
+    unweighted mean error;
   * diagonal-only control: unit weight.
 """
 import torch
@@ -16,7 +15,7 @@ from opd_common import CALLS, F_map, G_call, _b, _b4, u_call, u_jvp, v_call  # n
 
 ROUTES = ("source", "dest", "map_det", "map_noisy", "diagonal", "vc")
 FAMILIES = ("mf", "cm")
-# paper eq. (mask): rows MeanFlow / sCM, columns source / destination / map (+ the diagonal-only control, MeanFlow only)
+# supported (family, route) pairs: rows MeanFlow / sCM, columns source / destination / map (+ the diagonal-only control, MeanFlow only)
 MASK = {("mf", "source"): 1, ("mf", "dest"): 1, ("mf", "map_det"): 1, ("mf", "map_noisy"): 1, ("mf", "diagonal"): 1,
         ("mf", "vc"): 1,
         ("cm", "source"): 1, ("cm", "dest"): 0, ("cm", "map_det"): 1, ("cm", "map_noisy"): 1, ("cm", "diagonal"): 0,
@@ -43,7 +42,7 @@ def _weight(h, mode):
     raise ValueError(mode)
 
 
-# --------------------------------------------------------------------------------------------- Route I
+# --------------------------------------------------------------------------------------------- source-induced velocity supervision
 def source_loss(student, teacher, x, s, t, y, *, grad_rule="stop_correction", target="direct", direction="student",
                 deriv="jvp", fd_eta=1e-3, weight_mode="map_unit"):
     """Source-velocity OPD (eqs. source, source-loss, sgsrc).
@@ -78,7 +77,7 @@ def source_loss(student, teacher, x, s, t, y, *, grad_rule="stop_correction", ta
     return _weight(h, weight_mode) * r2, {"resid_src": r2.detach()}
 
 
-# --------------------------------------------------------------------------------------------- Route II
+# --------------------------------------------------------------------------------------------- destination-induced velocity supervision
 def destination_loss(student, teacher, x, s, t, y, *, grad_rule="stop_correction", query="student", deriv="jvp",
                      fd_eta=1e-3, weight_mode="map_unit"):
     """Destination-velocity OPD (eqs. dest, dest-loss, sgdst).
@@ -116,7 +115,7 @@ def destination_loss(student, teacher, x, s, t, y, *, grad_rule="stop_correction
     return _weight(h, weight_mode) * r2, {"resid_dst": r2.detach()}
 
 
-# --------------------------------------------------------------------------------------------- Route III
+# --------------------------------------------------------------------------------------------- flow-map supervision
 def map_det_loss(student, teacher, x, s, t, y):
     """Deterministic finite-map OPD (eq. detmap): 1/2 ||F_theta - F_T||^2 = h^2/2 ||u_theta - u_T||^2 (same
     average-velocity parameterisation on both sides; also the direct on-policy map-regression baseline)."""
@@ -132,8 +131,8 @@ def map_noisy_loss(student, teacher, x, s, t, y, *, eps=0.01, lam=0.4, weight_mo
     """Noisy finite-map OPD with the anchored kernel (eqs. asfmc, kl, expandedkl):
         y_i = F_i(x, s, t),  mu_i = y_i - eps lam^2 [y_i / (1 - s) + v_i(y_i, s)],  nu_s^2 = 2 eps lam^2 s / (1 - s),
         KL(K_S || K_T) = ||mu_S - mu_T||^2 / (2 nu_s^2),   v_S = v_hat_theta at y_S,   v_T at y_T (each model's OWN
-    destination, paper Sec. 4.3). Queries with s <= eps -- including the deterministic data endpoint s = 0 -- use the
-    deterministic surrogate eq. (detmap) instead (Sec. 4.4: the last step is supervised separately).
+    destination). Queries with s <= eps -- including the deterministic data endpoint s = 0 -- use the
+    deterministic map loss instead (the last step is supervised separately).
     weight_mode: raw_kl | unit_mean (same shape, batch-mean 1) | unweighted (1/2 ||mu_S - mu_T||^2).
     corr_grad: "detached" -> sg on the student's velocity correction; "full" -> differentiate v_hat_theta(F_theta)
     through both its parameters and its input (spatial Jacobian action, Sec. 6)."""
@@ -282,7 +281,7 @@ def route_loss(route, student, teacher, x, s, t, y, args, r=None):
 
 # --------------------------------------------------------------------------------------------- diagnostics
 def diagnostics(student, teacher, x, s, t, y, deriv="jvp", fd_eta=1e-3):
-    """Mechanism measurements (paper Sec. 7) on detached queries, per sample:
+    """Per-state measurements on detached queries, per sample:
         R_src, R_dst   student residuals with direct teacher targets (self-induced direction, student destination)
         diag_err       ||v_hat_theta - v_T||^2 at (x, t)
         map_err        ||F_theta - F_T||^2

@@ -1,5 +1,5 @@
 """
-FlowMap-OPD trainer (paper Algorithm 1): distil a frozen MeanFlow teacher into a MeanFlow student (LoRA) through ONE
+FlowMap-OPD trainer: distil a frozen MeanFlow teacher into a MeanFlow student (LoRA) through ONE
 optimisation kernel, on states visited by the student's own native few-step map rollouts.
 
   outer iteration (= epoch):
@@ -356,10 +356,11 @@ if __name__ == "__main__":
                    help="regex of LoRA target modules (default = the teacher's adapter structure)")
     p.add_argument("--lora-rank", type=int, default=64)
     p.add_argument("--lora-alpha", type=int, default=128)
-    # route (paper Sec. 4) and its options (Sec. 6 / Sec. 7 ablations)
+    # supervision route and its options
     p.add_argument("--route", choices=ROUTES, required=True,
-                   help="source = Route I, dest = Route II, map_det = Route III deterministic (= on-policy map "
-                        "regression), map_noisy = Route III anchored Gaussian KL, diagonal = diagonal-only control")
+                   help="source / dest = induced velocity supervision, map_det = deterministic flow-map supervision, "
+                        "map_noisy = stochastic flow-map supervision (anchored Gaussian KL), "
+                        "vc = decoupled velocity supervision with consistency penalty, diagonal = vc with lambda_c = 0")
     p.add_argument("--family", choices=FAMILIES, default="mf",
                    help="paper row: mf = MeanFlow two-time map (native map rollout, deterministic samplers); cm = sCM "
                         "fixed-endpoint map G = x - t u(x,t,0) (prediction + re-noising rollout and samplers). "
@@ -391,7 +392,7 @@ if __name__ == "__main__":
     p.add_argument("--corr-grad", choices=["detached", "full"], default="detached")
     p.add_argument("--lambda-c", type=float, default=0.0,
                    help="route vc: weight of the student's source-consistency residual next to the unit-weight velocity "
-                        "term (paper sweep 0, 0.01, 0.1, 1, 10; 0 = velocity-only)")
+                        "term (0 = velocity-only)")
     p.add_argument("--adaptive-p", type=float, default=0.0,
                    help="MeanFlow-style adaptive weighting: per-sample loss / sg[(loss + eps)^p]; p = 1 normalises "
                         "every sample's gradient and tames the heavy-tailed boundary residuals (0 = off)")
@@ -414,7 +415,7 @@ if __name__ == "__main__":
     # evaluation / run control
     p.add_argument("--eval-freq", type=int, default=25)
     p.add_argument("--eval-steps", type=int, nargs="+", default=[1, 2, 4, 8])
-    p.add_argument("--eval-legacy5", action="store_true", help="Also evaluate the established five-step grid")
+    p.add_argument("--eval-legacy5", action="store_true", help="Also evaluate the grid linspace(1, 0.05, 5) followed by 0")
     p.add_argument("--select-steps", type=int, default=4)
     p.add_argument("--eval-per-class", type=int, default=50)
     p.add_argument("--eval-seed", type=int, default=1234)

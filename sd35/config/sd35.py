@@ -1,13 +1,13 @@
-"""FlowMap-GRPO on AnyFlow SD3.5-Medium (MeanFlowNFT's SD3.5 flow-map policy) for our three tasks: GenEval, OCR,
+"""FlowMap-GRPO on AnyFlow SD3.5-Medium (MeanFlowNFT's SD3.5 flow-map policy) for the three tasks: GenEval, OCR,
 PickScore, one reward per run.
 
 Everything not listed below is the MeanFlow Flow-Map GRPO configuration (config/meanflow_flux.py: 512^2, 5 flow-map steps with post-flow SDE and a deterministic last
 jump, groups of 24, 48 groups = 1152 images per epoch, two optimizer steps per epoch, lr 3e-4, clip 1e-4, LoRA
 r64 on attention and feed-forward, EMA, full eval every 20 steps). Changed: the base model and what it fixes
-(SD3.5's static shift 3, CFG-free sampling, 128 T5 tokens; with the branches' terminal base sigma 0.05 the nodes
+(SD3.5's static shift 3, CFG-free sampling, 128 T5 tokens; with the terminal base sigma 0.05 the nodes
 are 1, 0.906, 0.768, 0.548, 0.136, 0), post-flow SDE noise 0.5 instead of 0.7
 (SDE_ETA), and 12 images per GPU per micro-batch instead of 3 (same epoch and optimizer steps, fewer and larger
-micro-batches). No KL to the base, as on the Flux branches (KL_BETA). GenEval keeps its branch's scorer, metrics and eval settings.
+micro-batches). No KL to the base (KL_BETA).
 """
 import os
 import sys
@@ -25,7 +25,7 @@ TASKS = {
 }
 KL_BETA = 0.0
 TRAIN_BATCH_SIZE = 12  # images per GPU per sampling / training micro-batch
-# post-flow SDE noise of the rollouts. On the base, 0.7 (the branches') costs PickScore -0.46 against eta 0 and leaves
+# post-flow SDE noise of the rollouts. On the base model, 0.7 costs PickScore -0.46 against eta 0 and leaves
 # grain; 0.5 costs -0.15 and keeps most of the SDE share of the within-group reward variance
 SDE_ETA = 0.5
 
@@ -33,7 +33,7 @@ SDE_ETA = 0.5
 def _anyflow_sd35(task):
     dataset, prompt_fn = TASKS[task]
     config = _meanflow_ocr_flowmap_grpo_config(gpu_number=8, train_batch_size=TRAIN_BATCH_SIZE, resume=False)
-    # same epoch (48 groups of 24 = 1152 images) and two optimizer steps per epoch as the branches' 3 x 48 x acc 24;
+    # same epoch (48 groups of 24 = 1152 images) and two optimizer steps per epoch as the FLUX configuration (3 x 48 x acc 24);
     # only the per-GPU chunk is larger (SD3.5-M fits 12: 42 GB, 2x faster than 3)
     config.sample.num_batches_per_epoch = 48 * 3 // TRAIN_BATCH_SIZE
     config.train.gradient_accumulation_steps = 24 * 3 // TRAIN_BATCH_SIZE

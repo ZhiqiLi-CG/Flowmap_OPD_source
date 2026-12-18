@@ -42,7 +42,7 @@ otherwise. With several teachers, every prompt is supervised by the teacher of i
 
 ## FLUX.1-lite MeanFlow (`flux/`)
 
-**Environment.** Python 3.10, one node with 8 GPUs.
+**Environment.** Python 3.10; the runs of the paper use 8 GPUs.
 
 ```bash
 cd flux
@@ -108,7 +108,7 @@ differences on the real model (one GPU); `tests/test_opd_port.py` checks the los
 
 ## AnyFlow SD3.5-Medium (`sd35/`)
 
-**Environment.** Python 3.10, one node with 8 GPUs. The GenEval scorer runs inside the training process and needs
+**Environment.** Python 3.10; the runs of the paper use 8 GPUs. The GenEval scorer runs inside the training process and needs
 MMDetection 2.x with mmcv-full 1.x, which pin PyTorch 2.1:
 
 ```bash

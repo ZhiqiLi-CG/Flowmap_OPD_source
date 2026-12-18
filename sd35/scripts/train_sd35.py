@@ -1,6 +1,5 @@
-"""FlowMap-GRPO on AnyFlow SD3.5-Medium (MeanFlowNFT's SD3.5 flow-map policy) with our task rewards (GenEval, OCR,
-PickScore; flow_grpo/rewards.py) and per-prompt advantages, as on the meanflow_*_flowmap_grpo branches. The GRPO loop,
-sampler, checkpointing, resume and EMA are those of scripts/train_wan.py; the base model is flow_grpo/anyflow_sd35.py."""
+"""FlowMap-GRPO on AnyFlow SD3.5-Medium (MeanFlowNFT's SD3.5 flow-map policy) with the task rewards (GenEval, OCR,
+PickScore; flow_grpo/rewards.py) and per-prompt advantages. The base model is flow_grpo/anyflow_sd35.py."""
 from collections import defaultdict
 import contextlib
 import os
@@ -190,7 +189,7 @@ def calculate_zero_std_ratio(prompts, gathered_rewards):
 
 
 def build_reward_fn(config, device):
-    """Our task scorers (flow_grpo/rewards.py), as the meanflow_*_flowmap_grpo branches use them."""
+    """The task scorers (flow_grpo/rewards.py)."""
     score_fn = flow_grpo.rewards.multi_score(device, dict(config.reward_fn))
 
     def reward_fn(images, prompts, metadata, only_strict=True):
@@ -302,7 +301,7 @@ def full_eval_passes(config):
 
 def should_run_full_eval(config, epoch, global_step):
     if global_step == 0:
-        # base-model eval before training unless skipped, as the GenEval branch does (skip_initial_eval=False there)
+        # base-model eval before training unless skipped
         return not config.skip_initial_eval
     eval_freq_steps = int(getattr(config, "eval_freq_steps", 0) or 0)
     if eval_freq_steps > 0:
@@ -380,7 +379,7 @@ def eval(
         all_rewards = {key: np.concatenate(value) for key, value in all_rewards.items()}
         if accelerator.is_main_process:
             if config.prompt_fn == "geneval":
-                # the GenEval branch's metrics: per-category accuracies without the -10 sentinel, six-category overall
+                # GenEval metrics: per-category accuracies without the -10 sentinel, six-category overall
                 from flow_grpo.geneval_training import evaluation_metrics
 
                 eval_metrics = evaluation_metrics(all_rewards, metric_prefix)
@@ -732,7 +731,7 @@ def save_ckpt(save_dir, transformer, optimizer, epoch, global_step, accelerator,
 
 def warmup_lr(config, global_step):
     """lr of optimizer step `global_step` (0-based): (k+1)/n of train.learning_rate over the first n =
-    train.lr_warmup_steps steps, then constant; n = 0 (the default) is the constant lr of the branches."""
+    train.lr_warmup_steps steps, then constant; n = 0 (the default) is a constant lr."""
     warmup = int(getattr(config.train, "lr_warmup_steps", 0) or 0)
     if warmup <= 0:
         return config.train.learning_rate
@@ -827,7 +826,7 @@ def main(_):
     pipeline.transformer.to(accelerator.device)
 
     if config.use_lora:
-        # the LoRA layers of the Flux branches: joint attention and both feed-forwards of every block
+        # LoRA layers: joint attention and both feed-forwards of every block
         target_modules = [
             "attn.to_k",
             "attn.to_q",
@@ -1220,7 +1219,7 @@ def main(_):
                     step=global_step,
                 )
 
-        # per-prompt mean/std tracking of the reward (the Flux branches' rule)
+        # per-prompt mean/std tracking of the reward
         if config.per_prompt_stat_tracking:
             stat_group_keys = accelerator.gather(samples["rollout_group_ids"]).cpu().numpy()
             advantages = stat_tracker.update(stat_group_keys, gathered_rewards['avg'])

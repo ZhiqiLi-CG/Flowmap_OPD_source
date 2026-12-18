@@ -372,7 +372,7 @@ if __name__ == "__main__":
                    help="mmd_rbf: sigma^2 = scale * median squared distance inside the class's reference set "
                         "(smaller = more diversity, less fidelity)")
     p.add_argument("--reward-set-size", type=int, default=None,
-                   help="M: evaluate the reward on random sub-sets of the group (paper: 5); default = whole group")
+                   help="M: evaluate the reward on random sub-sets of the group (Miao et al.: 5); default = whole group")
     # flow-map policy
     p.add_argument("--num-steps", type=int, default=5)
     p.add_argument("--terminal-sigma", type=float, default=0.05)

@@ -33,7 +33,7 @@ LATENT_SHAPE = (4, 32, 32)
 
 
 class Calls:
-    """Network-call accounting (paper Sec. 6 / App. 'Computation accounting'): samples processed per call type."""
+    """Network-call accounting: samples processed per call type."""
 
     KEYS = ("student_fwd", "student_jvp", "teacher_fwd", "teacher_jvp")
 
@@ -196,14 +196,13 @@ def F_map(x, s, t, u):
 
 
 def u_jvp(model, x, s, t, y, direction, vhat=None, method="jvp", eta=1e-3, who=None):
-    """Primal u(x, s, t) and one directional derivative at the SAME query point (paper App. 'Default: same-point
-    input JVPs').
+    """Primal u(x, s, t) and one directional derivative at the SAME query point.
 
       direction="source":  D = d_t u + J_x u vhat   (tangent (vhat, 0, 1) in (x, s, t) = (vhat, 1, 1) in (x, t, h))
       direction="dest":    D = d_s u                (tangent (0, 1, 0)    in (x, s, t) = (0, 0, -1)  in (x, t, h))
 
     The direction `vhat` is always treated as a constant (detached): even the exact residual gradient differentiates
-    through u and its derivative at a FIXED characteristic direction (paper App.: "the direction b is fixed").
+    through u and its derivative at a FIXED characteristic direction.
     method="jvp": torch.func.jvp (forward-mode AD).  method="fd": the paper's optional one-sided finite difference that
     re-uses the primal and makes ONE extra perturbed query with a signed step chosen inward at the domain boundary
     (t + eta <= 1 for the source direction, s + eta <= t for the destination direction); first order, never two-sided.
@@ -295,7 +294,7 @@ def G_call(model, x, t, y, who=None):
 
 @torch.no_grad()
 def rollout_states_cm(model, z, y, nodes=NATIVE_NODES, lam_roll=1.0, generator=None, who=None):
-    """Native sCM rollout (paper eq. cmbehavior) on the rectified path alpha_r = 1 - r, beta_r = r:
+    """Native sCM rollout on the rectified path alpha_r = 1 - r, beta_r = r:
         X_r = (1 - r) G(X_t, t) + lam_roll * r * xi   (r > 0),      X_0 = G(X_t, t)  (last step, no re-noising).
     lam_roll = 1 is exact re-noising = the `cm_t0` kernel of flowmap_policy.py (c = 1); lam_roll = 0 gives the
     deterministic transition means (1 - r) G. Same return layout as rollout_states."""
@@ -322,8 +321,7 @@ def next_nodes(t, nodes=NATIVE_NODES):
 
 def sample_intervals(t, nodes=NATIVE_NODES, p_native=0.5, diag_frac=0.0, generator=None, s_min=0.0):
     """Destination time s for every source time t (t is a node). With probability p_native s is the native next node;
-    otherwise s ~ U(s_min, t) (interval-length coverage, paper Sec. 6 'queried at additional interval lengths';
-    s_min = 0 by default). A `diag_frac` fraction gets s = t (zero-length query), so s < t holds only for diag_frac = 0."""
+    otherwise s ~ U(s_min, t) (interval-length coverage; s_min = 0 by default). A `diag_frac` fraction gets s = t (zero-length query), so s < t holds only for diag_frac = 0."""
     nodes_t = torch.tensor(nodes, device=t.device, dtype=torch.float32)
     idx = (t[:, None] - nodes_t[None]).abs().argmin(1)
     s_native = nodes_t[idx + 1]

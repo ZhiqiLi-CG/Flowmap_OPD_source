@@ -319,7 +319,7 @@ def _meanflow_ocr_pickscore_flowmap_grpo_config(gpu_number, train_batch_size, re
     config.reward_mix.mode = os.environ.get("FLOWMAP_REWARD_MIX_MODE", "").strip() or "within_group"
     config.reward_mix.eps = 1e-6
 
-    # Same choice as the PickScore branch: the PickScore scorer takes GPU memory next to the rollout.
+    # The PickScore scorer takes GPU memory next to the rollout.
     config.activation_checkpointing = True
 
     mode = "resume" if resume else "noresume"
@@ -377,7 +377,7 @@ def _meanflow_ocr_pickscore_flowmap_opd_config(gpu_number, train_batch_size):
 
 
 def _parse_teacher_spec(spec):
-    """"ocr=<dir>;pickscore=<dir>;geneval=<dir>" (';' or '+' separated: sbatch --export splits on commas)."""
+    """"ocr=<dir>;pickscore=<dir>;geneval=<dir>" (';' or '+' separated)."""
     out = {}
     for item in [x for x in spec.replace("+", ";").split(";") if x.strip()]:
         task, _, path = item.partition("=")

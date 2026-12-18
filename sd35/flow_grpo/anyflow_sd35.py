@@ -210,7 +210,7 @@ def decode_sd35_latents(vae, latents):
 
 
 def anyflow_flowmap_times(scheduler, num_steps, device, sample_config):
-    """Wm-step nodes of the sample config on SD3.5's static-shift scheduler (shift 3)."""
+    """Flow-map nodes of the sample config on SD3.5's static-shift scheduler (shift 3)."""
     if sample_config.flowmap_kernel_type != "post_flow_sde" or sample_config.flowmap_final_step_mode != "deterministic":
         raise NotImplementedError("the AnyFlow SD3.5 port implements the post_flow_sde kernel with a deterministic last step")
     if scheduler.config.get("use_dynamic_shifting", False):

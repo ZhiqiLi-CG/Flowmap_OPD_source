@@ -1,4 +1,4 @@
-"""GPU checks of the three-specialist FlowMap-OPD code on the real FLUX.1-lite MeanFlow model (one H100, ~10 min).
+"""GPU checks of the three-specialist FlowMap-OPD code on the real FLUX.1-lite MeanFlow model (one GPU, ~10 min).
 Run from the flux/ directory:  python tests/test_opd_3teacher.py
   T1 adapter switching: teacher_forward(teacher_<task>) == a fresh single-adapter load of that LoRA; the student
      adapter (zero-initialised B) == the base model, and it is restored after every teacher call

@@ -19,7 +19,6 @@ pretrained B/2 model.
 | `teacher_grpo/evaluate.py` | FID / precision / recall and further set metrics |
 | `teacher_grpo/train_diversity_grpo.py`, `teacher_grpo/common.py` | helpers shared by the trainers (EMA, checkpoints, VAE, Inception features); `xl2_base_recipe.json` holds the base FlowMap-GRPO hyperparameters |
 | `teacher_grpo/prepare_refs.py`, `prepare_dino_refs.py`, `prepare_reward_models.py` | feature banks and frozen reward models |
-| `teacher_grpo/launch_reward_experiments.py`, `model_zoo/xl_to_b2_sweep.py` | Python launchers that build the teacher and student command lines |
 | `teacher_grpo/eval_reward_metrics.py` | evaluation of a backbone or adapter with the reward metrics |
 | `model_zoo/download.py` | download of the pretrained MeanFlow checkpoints |
 | `model_zoo/eval_b2_step_sweep.py` | evaluation of a checkpoint at several sampling step counts |

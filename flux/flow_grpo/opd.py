@@ -4,7 +4,7 @@ The optimisation kernel is the trainer's own `post_flow_sde` transition (Flow-Ma
 epsilon = h and lambda = the rollout noise level). For a source state x_t the student and the frozen teacher each
 define a Gaussian transition N(mean_i, std^2 I) with the same std, so the on-policy distillation loss per transition is
 the Gaussian KL
-    KL(K_S || K_T) = ||mean_S - mean_T||^2 / (2 std^2)            (paper eq. kl)
+    KL(K_S || K_T) = ||mean_S - mean_T||^2 / (2 std^2)
 where mean_i = x_r^i - h a^2/(1-r) (x_r^i + (1-r) v_i(x_r^i, r)),  x_r^i = x_t - (t-r) u_i(x_t, r, t):
 each model's own map destination and its own instantaneous velocity there. `std` is shared by construction.
 
@@ -47,7 +47,7 @@ def teacher_adapter_name(task):
 
 
 def load_teacher_adapters(peft_transformer, teacher_paths):
-    """Three-specialist consolidation (paper Sec. 7.4): attach one frozen adapter per task next to the trainable
+    """Three-specialist distillation: attach one frozen adapter per task next to the trainable
     student adapter ("teacher_<task>"), make the student active again. Returns {task: n_params}."""
     counts = {}
     for task, path in teacher_paths.items():
@@ -87,7 +87,7 @@ def teacher_forward(transformer, adapter_name=TEACHER_ADAPTER):
 def opd_transition_loss(mean_student, mean_teacher, std, weight_mode="raw_kl"):
     """Per-sample Gaussian KL between the student's and the teacher's post-flow SDE transitions (shared std).
     Squared norms are means over the non-batch dims (the trainer's kl_loss convention); `std` broadcasts as (B,1,1).
-    weight_mode: raw_kl = 1/(2 std^2) (paper eq. kl); unweighted = 1/2 ||mean_S - mean_T||^2."""
+    weight_mode: raw_kl = 1/(2 std^2); unweighted = 1/2 ||mean_S - mean_T||^2."""
     d2 = ((mean_student.float() - mean_teacher.detach().float()) ** 2).mean(dim=tuple(range(1, mean_student.ndim)), keepdim=True)
     if weight_mode == "raw_kl":
         loss = d2 / (2 * std.float() ** 2)
@@ -154,7 +154,7 @@ def source_time(sample, j):
 
 
 def sample_query_intervals(t, h_native, diag_frac, p_native, generator=None):
-    """Paper Sec. 7.1 'Time queries': conditional on a source time t, the interval end r is the next rollout node with
+    """Interval sampling: conditional on a source time t, the interval end r is the next rollout node with
     probability p_native and uniform on (0, t) otherwise; `diag_frac` of the queries are replaced by diagonal anchors
     h = 0 (source-induced recipe). Returns h ([B], sigma units); s = t - h."""
     u1 = torch.rand(t.shape, device=t.device, generator=generator)
@@ -187,8 +187,8 @@ def _math_sdpa():
 
 
 def directional_derivative(transformer, sample, x, t, h, direction, guidance_scale, method="jvp", eta=1e-3):
-    """Same-point directional derivative of u at (x, t, h) along `direction` in (x, t, h) coordinates
-    (paper App. 'Exact and stopped-JVP updates'): source = (v_hat, 1, 1) [d_t u + J_x u v_hat], destination = (0, 0, -1)
+    """Same-point directional derivative of u at (x, t, h) along `direction` in (x, t, h) coordinates:
+    source = (v_hat, 1, 1) [d_t u + J_x u v_hat], destination = (0, 0, -1)
     [d_s u = -d_h u]. Always detached (stopped JVP); forward-mode AD needs no activation memory, so checkpointing and
     fused attention are switched off only inside this call. method="fd": one-sided finite difference with one extra
     forward, the step signed inward at the t = 1 boundary."""

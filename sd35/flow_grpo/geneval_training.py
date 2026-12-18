@@ -67,7 +67,7 @@ def dataset_fingerprint(train_metadata, test_metadata):
 
 def validate_resume_state(state, config, num_processes, dataset_fingerprint=None):
     if state.get("geneval_runtime_version") != 1:
-        raise ValueError("Full resume requires a checkpoint from this GenEval branch; use LORA_PATH for weights-only initialization")
+        raise ValueError("Full resume requires a checkpoint written by this trainer; use LORA_PATH for weights-only initialization")
     if state.get("num_processes") != num_processes:
         raise ValueError("Full resume requires the original GPU/process count")
     old = state["config"]

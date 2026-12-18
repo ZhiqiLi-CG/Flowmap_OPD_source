@@ -126,7 +126,7 @@ class GenevalPromptDataset(Dataset):
         return prompts, metadatas
 
 class MultiTaskPromptDataset(Dataset):
-    """Three-specialist consolidation (paper Sec. 7.4, DiffusionOPD-style 1:1:1 task mixing): the task prompt sets are
+    """Three-specialist distillation with 1:1:1 task mixing: the task prompt sets are
     truncated to a common length after a seeded shuffle and concatenated, so uniform index sampling draws the tasks
     equally often. Every example carries metadata["task"] (routing key) and its own task metadata (GenEval fields)."""
 
@@ -489,7 +489,7 @@ def monitor_consistency(transformer, sample, j, config, autocast, info, v_studen
 def opd_step_loss(transformer, pipeline, sample, j, config, autocast, info):
     """FlowMap-OPD per-transition loss of the selected route at the on-policy source states of transition j.
       diagonal : ||v_S(x,t) - v_T(x,t)||^2                              (velocity-only, vc with lambda_c = 0)
-      map_noisy: KL of the post_flow_sde transition kernels (Route III)  (kernel noise config.sample.flowmap_post_sde_noise_level)
+      map_noisy: KL of the post_flow_sde transition kernels              (kernel noise config.sample.flowmap_post_sde_noise_level)
       map_det  : 1/2 ||psi_S - psi_T||^2 on the native interval           (deterministic map regression)
       source   : ||u_S(x,t,h) - sg[v_T(x,t) - h (d_t u + J_x u v_S)]||^2, 75% diagonal anchors, unit weights, adaptive
       dest     : ||u_S(x,t,h) - sg[v_T(psi_S, s) + h d_s u]||^2, mixed intervals, unit weights, adaptive
@@ -497,7 +497,7 @@ def opd_step_loss(transformer, pipeline, sample, j, config, autocast, info):
     route = config.opd.route
     gs = config.sample.guidance_scale
     if route in ("diagonal", "vc"):
-        # vc (paper eq. vc, source form): unit-weight velocity matching + lambda_c * the student's OWN source-consistency
+        # vc: unit-weight velocity matching + lambda_c * the student's OWN source-consistency
         # residual on the mixed interval (next node w.p. 1/2, else U(0,t); no diagonal anchors), JVP output stopped,
         # u_S and v_S differentiable. lambda_c = 0 (and route "diagonal") = velocity-only.
         lam_c = float(config.opd.get("lambda_c", 0.0)) if route == "vc" else 0.0
@@ -1659,8 +1659,8 @@ def main(_):
             num_workers=0,
             collate_fn=MultiTaskPromptDataset.collate_fn,
         )
-        # in-process evaluation only for the tasks whose reward is computable here (GenEval needs the mmdet stack:
-        # evaluate its checkpoints offline with the evaluation branch); one test loader per task
+        # in-process evaluation only for the tasks whose reward is computable here (GenEval needs the mmdet stack);
+        # one test loader per task
         eval_task_loaders = {}
         for task, (kind, path) in task_specs.items():
             if kind == "geneval":
@@ -1760,7 +1760,7 @@ def main(_):
     stop_training = False
 
     if getattr(config, "eval_only", False):
-        # any non-digit separator works ("1,2,5,10" or "1+2+5+10"); Slurm --export splits on commas, so launchers use "+"
+        # any non-digit separator works ("1,2,5,10" or "1+2+5+10")
         steps_list = [int(x) for x in re.findall(r"\d+", str(getattr(config.opd, "eval_steps_list", "")))]
         steps_list = steps_list or [int(config.sample.eval_num_steps)]
         logger.info("***** Running eval-only full eval *****")
@@ -2030,7 +2030,7 @@ def main(_):
                     },
                     step=global_step,
                 )
-        # FlowMap-OPD: rewards are logged for monitoring only; they never enter the update (paper Sec. 7).
+        # FlowMap-OPD: rewards are logged for monitoring only; they never enter the update.
         gathered_rewards = {key: accelerator.gather(value) for key, value in samples["rewards"].items()}
         gathered_rewards = {key: value.cpu().numpy() for key, value in gathered_rewards.items()}
         gathered_task_ids = accelerator.gather(samples["task_ids"]).cpu().numpy()
